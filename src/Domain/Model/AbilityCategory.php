@@ -19,7 +19,7 @@ use Pollora\Abilities\Domain\Exception\InvalidAbilityException;
 final readonly class AbilityCategory
 {
     /**
-     * @param  string  $slug  Globally unique slug, lowercase with dashes.
+     * @param  lowercase-string&non-empty-string  $slug  Globally unique slug, lowercase with dashes.
      * @param  string  $label  Human-readable name shown wherever categories are listed.
      * @param  string  $description  What belongs in the category.
      */
@@ -56,6 +56,10 @@ final readonly class AbilityCategory
                 'a category slug must be lowercase alphanumerics separated by single dashes',
             );
         }
+
+        // The pattern above only lets lowercase through, so this changes nothing at runtime; it
+        // records the fact for static analysis, as wp_register_ability_category() expects it.
+        $slug = strtolower($slug);
 
         $label = trim($label) !== '' ? $label : ucwords(str_replace('-', ' ', $slug));
         $description = trim($description) !== '' ? $description : sprintf('%s abilities.', $label);
