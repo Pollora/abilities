@@ -5,6 +5,7 @@
 ### Changed
 
 - Development only, nothing to do on a project: require the Patchwork commit that fixes directory iteration (antecedent/patchwork#235) until it is released, so a mutation score is not computed from broken test runs.
+- Development only, nothing to do on a project: the category slug is typed `lowercase-string`, as `wp_register_ability_category()` expects it since `php-stubs/wordpress-stubs` 7.2.0. No behaviour change: the slug was already validated as lowercase.
 
 ## [1.0.3] - 2026-11-23
 
