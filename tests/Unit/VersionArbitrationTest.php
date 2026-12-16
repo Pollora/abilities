@@ -21,8 +21,8 @@ function copyOfVersion(string $root, string $version): string
     $dir = $root.'/'.$version;
     mkdir($dir.'/src', 0777, true);
     file_put_contents($dir.'/src/Marker.php', "<?php namespace Pollora\\Abilities; final class Marker { public const VERSION = '{$version}'; }");
-    file_put_contents($dir.'/bootstrap.php', str_replace(
-        "= '1.1.0';",
+    file_put_contents($dir.'/bootstrap.php', preg_replace(
+        "/= '\\d+\\.\\d+\\.\\d+';/",
         "= '{$version}';",
         (string) file_get_contents(dirname(__DIR__, 2).'/bootstrap.php'),
     ));

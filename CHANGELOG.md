@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+### Added
+
+- `ExposurePolicy` and `NamespacedExposure`: how a site exposes abilities shipped by a library. The policy gives their namespace, holds back the writing ones on a read-only site, and can refuse a write at the moment of the call (see the README).
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

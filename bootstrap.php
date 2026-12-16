@@ -18,7 +18,7 @@ declare(strict_types=1);
  */
 
 // Keyed by path: a copy that arrives twice counts once. A test ties the number to the CHANGELOG.
-$GLOBALS['pollora_abilities_copies'][__DIR__.'/src/'] = '1.1.0';
+$GLOBALS['pollora_abilities_copies'][__DIR__.'/src/'] = '1.2.0';
 
 if (! isset($GLOBALS['pollora_abilities_resolver'])) {
     $GLOBALS['pollora_abilities_resolver'] = static function (): void {
