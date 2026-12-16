@@ -122,6 +122,25 @@ it('stays quiet when the loaded copy is as new as any other', function () {
         ->and(file_exists($this->root.'/log'))->toBeFalse();
 });
 
+// The winning copy is loaded in full on every request: a parent from outside would be a fatal there.
+it('depends on nothing that may be missing when it is loaded', function () {
+    $src = dirname(__DIR__, 2).'/src/';
+    $outside = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS)) as $file) {
+        $class = new ReflectionClass('Pollora\\Abilities\\'.str_replace('/', '\\', substr($file->getPathname(), strlen($src), -4)));
+        $parents = [...class_implements($class->name), ...class_parents($class->name), ...class_uses($class->name)];
+
+        foreach ($parents as $parent) {
+            if (! str_starts_with($parent, 'Pollora\\Abilities\\') && ! (new ReflectionClass($parent))->isInternal()) {
+                $outside[] = $class->name.' needs '.$parent;
+            }
+        }
+    }
+
+    expect($outside)->toBe([]);
+});
+
 it('offers the version the changelog announces', function () {
     preg_match('/^## \[(\d+\.\d+\.\d+)\]/m', (string) file_get_contents(dirname(__DIR__, 2).'/CHANGELOG.md'), $release);
 
