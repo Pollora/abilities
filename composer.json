@@ -31,7 +31,10 @@
     "autoload": {
         "psr-4": {
             "Pollora\\Abilities\\": "src/"
-        }
+        },
+        "files": [
+            "bootstrap.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
