@@ -251,6 +251,27 @@ sizes a query, so a model cannot ask for every row in the table.
 `output()` is available and optional. Declare it where the shape is stable — it
 lets a client validate what it got instead of trusting it.
 
+## Publishing abilities a library ships
+
+A library declares abilities under unprefixed slugs; the application that publishes them decides the rest through an `ExposurePolicy`. `NamespacedExposure` covers a namespace, a read-only switch and a gate on writes:
+
+```php
+use Pollora\Abilities\Domain\Model\NamespacedExposure;
+
+$policy = new NamespacedExposure(
+    'acme',
+    readOnly: false,
+    // Asked before each write: only true lets it through, anything else is the refusal.
+    writeGate: fn (): mixed => $token->canWrite() ?: new WP_Error('forbidden', 'This application is read-only.'),
+);
+
+if ($policy->publishes(Behaviour::Creates)) {
+    $policy->name('create-post');       // acme/create-post
+    $policy->category('content');       // acme-content
+    $permission = $policy->guard(Behaviour::Creates, $permission);
+}
+```
+
 ## In a Pollora project
 
 The framework requires this package, binds it, and registers the flush hooks. You
