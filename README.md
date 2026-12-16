@@ -47,6 +47,33 @@ Requirements:
 On an older WordPress the package is inert: declarations are accepted and simply
 never published, because there is nowhere to put them.
 
+## Bundling it in a plugin
+
+A plugin shipped as a zip carries its own copy in `vendor/`, and so may other plugins on
+the same site. Require the bootstrap from the plugin's main file, right after Composer's
+autoloader:
+
+```php
+if (is_readable(__DIR__.'/vendor/autoload.php')) {
+    require_once __DIR__.'/vendor/autoload.php';
+}
+
+if (is_readable(__DIR__.'/vendor/pollora/abilities/bootstrap.php')) {
+    require_once __DIR__.'/vendor/pollora/abilities/bootstrap.php';
+}
+```
+
+Every copy offers its version, and the newest serves all the classes once
+`plugins_loaded` runs. The explicit `require` is needed: Composer runs the package's
+`files` entry for the first copy only.
+
+- Do not use the package's classes before `plugins_loaded`: the first class loaded
+  settles which copy the whole request uses.
+- A project that installs the package with Composer takes part without any code. On
+  Pollora the framework loads it before plugins, so the project's copy stays in charge:
+  update it with the project (`WP_DEBUG` logs when a plugin bundles a newer one).
+- Arbitration assumes backward compatibility within 1.x.
+
 ## Declaring an ability
 
 ```php

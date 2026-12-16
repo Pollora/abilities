@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+### Added
+
+- Version arbitration: when several copies of the package are on one site, such as plugins that each bundle their own, the newest one serves every class, whatever the order the plugins load in. A plugin that bundles the package requires `vendor/pollora/abilities/bootstrap.php` from its main file (see the README). A project that installs the package with Composer has nothing to do; on Pollora, its own copy is loaded before plugins and stays in charge, so update it with the project.
+
 ## [1.0.4] - 2026-12-10
 
 ### Changed
