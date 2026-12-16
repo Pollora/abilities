@@ -128,7 +128,15 @@ it('depends on nothing that may be missing when it is loaded', function () {
     $outside = [];
 
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS)) as $file) {
-        $class = new ReflectionClass('Pollora\\Abilities\\'.str_replace('/', '\\', substr($file->getPathname(), strlen($src), -4)));
+        $name = 'Pollora\\Abilities\\'.str_replace('/', '\\', substr($file->getPathname(), strlen($src), -4));
+
+        if (! class_exists($name) && ! interface_exists($name)) {
+            $outside[] = $name.' cannot be loaded';
+
+            continue;
+        }
+
+        $class = new ReflectionClass($name);
         $parents = [...class_implements($class->name), ...class_parents($class->name), ...class_uses($class->name)];
 
         foreach ($parents as $parent) {
