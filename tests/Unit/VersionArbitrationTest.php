@@ -70,6 +70,27 @@ it('beats a copy too old to take part, even when it loads last', function () {
     expect(runScenario($this->root, $script.PLUGINS_LOADED.ANSWER))->toBe('1.1.0');
 });
 
+it('cannot be overruled by a loader that moves in front afterwards', function () {
+    $new = copyOfVersion($this->root, '1.2.0');
+    $old = copyOfVersion($this->root, '1.1.0');
+
+    $script = WORDPRESS."require '{$new}/bootstrap.php';".PLUGINS_LOADED.composerLoader($old);
+
+    expect(runScenario($this->root, $script.ANSWER))->toBe('1.2.0');
+});
+
+it('loads every class of the winning copy, whatever depends on what', function () {
+    $dir = copyOfVersion($this->root, '1.1.0');
+    mkdir($dir.'/src/Deep');
+    file_put_contents($dir.'/src/Deep/First.php', '<?php namespace Pollora\\Abilities\\Deep; final class First implements Second {}');
+    file_put_contents($dir.'/src/Deep/Second.php', '<?php namespace Pollora\\Abilities\\Deep; interface Second {}');
+
+    $script = WORDPRESS."require '{$dir}/bootstrap.php';".PLUGINS_LOADED
+        .'echo class_exists("Pollora\\Abilities\\Deep\\First", false) ? "loaded" : "missing";';
+
+    expect(runScenario($this->root, $script))->toBe('loaded');
+});
+
 it('hooks into a WordPress that has not started yet', function () {
     $dir = copyOfVersion($this->root, '1.1.0');
 
@@ -88,6 +109,17 @@ it('keeps the copy classes were already loaded from, and says so under WP_DEBUG'
 
     expect(runScenario($this->root, $script.PLUGINS_LOADED.ANSWER))->toBe('1.1.0')
         ->and(file_get_contents($this->root.'/log'))->toContain('pollora/abilities 1.2.0');
+});
+
+it('stays quiet when the loaded copy is as new as any other', function () {
+    $first = copyOfVersion($this->root, '1.1.0');
+    $second = copyOfVersion($this->root.'/other', '1.1.0');
+
+    $script = "define('WP_DEBUG', true); ini_set('error_log', '{$this->root}/log');".WORDPRESS
+        ."require '{$first}/src/Marker.php'; require '{$first}/bootstrap.php'; require '{$second}/bootstrap.php';";
+
+    expect(runScenario($this->root, $script.PLUGINS_LOADED.ANSWER))->toBe('1.1.0')
+        ->and(file_exists($this->root.'/log'))->toBeFalse();
 });
 
 it('offers the version the changelog announces', function () {

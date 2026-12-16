@@ -63,8 +63,8 @@ if (is_readable(__DIR__.'/vendor/pollora/abilities/bootstrap.php')) {
 }
 ```
 
-Every copy offers its version, and the newest serves all the classes once
-`plugins_loaded` runs. The explicit `require` is needed: Composer runs the package's
+Every copy offers its version, and when `plugins_loaded` starts the newest one is
+loaded in full, so nothing can swap it afterwards. The explicit `require` is needed: Composer runs the package's
 `files` entry for the first copy only.
 
 - Do not use the package's classes before `plugins_loaded`: the first class loaded

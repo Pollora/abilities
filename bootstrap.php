@@ -33,8 +33,16 @@ if (! isset($GLOBALS['pollora_abilities_resolver'])) {
             }
 
             $file = (string) (new ReflectionClass($declared))->getFileName();
+            // A copy too old to have registered counts as 0.
+            $loaded = '0';
 
-            if (! str_starts_with($file, (string) realpath($newest)) && defined('WP_DEBUG') && WP_DEBUG) {
+            foreach ($copies as $path => $version) {
+                if (str_starts_with($file, realpath($path).'/')) {
+                    $loaded = $version;
+                }
+            }
+
+            if (version_compare($copies[$newest], $loaded, '>') && defined('WP_DEBUG') && WP_DEBUG) {
                 error_log(sprintf(
                     'pollora/abilities %s is bundled on this site, but classes were already loaded from %s before plugins_loaded.',
                     $copies[$newest],
@@ -45,8 +53,9 @@ if (! isset($GLOBALS['pollora_abilities_resolver'])) {
             return;
         }
 
-        // Prepended after every plugin has loaded, so it answers before their Composer loaders.
-        spl_autoload_register(static function (string $class) use ($newest): void {
+        // Load the whole winning copy now. Leaving it to autoloading would depend on the order of the
+        // loaders, which others change after this point (WP-CLI moves a project's loader back first).
+        $load = static function (string $class) use ($newest): void {
             if (! str_starts_with($class, 'Pollora\\Abilities\\')) {
                 return;
             }
@@ -54,9 +63,20 @@ if (! isset($GLOBALS['pollora_abilities_resolver'])) {
             $file = $newest.str_replace('\\', '/', substr($class, strlen('Pollora\\Abilities\\'))).'.php';
 
             if (is_file($file)) {
-                require $file;
+                require_once $file;
             }
-        }, true, true);
+        };
+
+        spl_autoload_register($load, true, true);
+
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($newest, FilesystemIterator::SKIP_DOTS)) as $file) {
+            $class = 'Pollora\\Abilities\\'.str_replace('/', '\\', substr($file->getPathname(), strlen($newest), -4));
+
+            // Autoloading here pulls in whatever a class depends on, from the same copy, first.
+            class_exists($class) || interface_exists($class) || trait_exists($class);
+        }
+
+        spl_autoload_unregister($load);
     };
 
     if (function_exists('add_action')) {
