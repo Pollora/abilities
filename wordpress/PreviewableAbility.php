@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Pollora\Abilities\Adapter\Out\WordPress;
 
+use Closure;
 use Pollora\Abilities\Domain\Model\Input;
 use Pollora\Abilities\Domain\Model\Preview;
 use WP_Ability;
+use WP_Error;
 
 /*
  * Outside src/ on purpose: the newest copy of the package is loaded in full on
@@ -51,5 +53,28 @@ final class PreviewableAbility extends WP_Ability
     public function createdId(mixed $result): ?string
     {
         return $this->previewer instanceof Preview ? ($this->previewer->createdId)($result) : null;
+    }
+
+    /**
+     * Whether what a call changed can be put back.
+     */
+    public function restorable(): bool
+    {
+        return $this->previewer?->restore instanceof Closure;
+    }
+
+    /**
+     * Put back the values a call changed, or remove what it created.
+     *
+     * @param  array<array-key, mixed>|null  $before  Null for an object the call created.
+     * @return mixed True, or a `WP_Error`.
+     */
+    public function restore(string $type, string $id, ?array $before): mixed
+    {
+        $restore = $this->previewer?->restore;
+
+        return $restore instanceof Closure
+            ? $restore($type, $id, $before)
+            : new WP_Error('ability_not_restorable', 'This ability cannot put back what it changed.');
     }
 }

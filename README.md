@@ -380,10 +380,11 @@ Ability::create(/* … */, preview: new Preview(
     changes: fn (Input $input) => [['type' => 'post', 'id' => (string) $input->id('id'), 'before' => [...], 'after' => [...]]],
     state: fn (string $type, string $id, array $fields) => [...], // the same fields, as they are now
     createdId: fn (mixed $result) => null,                        // or the id of what was created
+    restore: fn (string $type, string $id, ?array $before) => true, // write $before back, or delete when null
 ));
 ```
 
-`changes` writes nothing and checks no right: the caller checks the permission of the ability first. The ability is then registered as a `PreviewableAbility`, which carries these as methods: nothing of it is published by the REST API.
+`changes` writes nothing and checks no right: the caller checks the permission of the ability first. The ability is then registered as a `PreviewableAbility`, which carries these as methods: nothing of it is published by the REST API. `restore` is optional: without it the write is recorded but cannot be undone, and like `changes` it checks no right.
 
 ## License
 
