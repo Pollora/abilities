@@ -4,7 +4,7 @@
 
 ### Added
 
-- `Preview`: a write ability can say what it would change, without writing. It is then registered as a `PreviewableAbility`, so that a caller such as pollora/adi can record each write (see the README).
+- `Preview`: a write ability can say what it would change, without writing. It is then registered as a `PreviewableAbility`, so that a caller such as pollora/adi can record each write, and undo it when the `Preview` can restore (see the README).
 
 ## [1.2.0] - 2026-12-16
 

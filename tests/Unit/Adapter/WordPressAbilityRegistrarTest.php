@@ -243,3 +243,36 @@ describe('an ability with a preview', function (): void {
             ->and($ability->createdId(1))->toBeNull();
     });
 });
+
+describe('putting back what a write changed', function (): void {
+    beforeEach(function (): void {
+        Functions\when('wp_has_ability')->justReturn(false);
+    });
+
+    it('goes through the closure the preview gives', function (): void {
+        $restored = [];
+        $preview = new Preview(
+            changes: static fn (): array => [],
+            state: static fn (): ?array => null,
+            createdId: static fn (): ?string => null,
+            restore: static function (string $type, string $id, ?array $before) use (&$restored): bool {
+                $restored[] = [$type, $id, $before];
+
+                return true;
+            },
+        );
+        $ability = new PreviewableAbility('acme/rename', ['previewer' => $preview]);
+
+        expect($ability->restorable())->toBeTrue()
+            ->and($ability->restore('thing', '1', ['name' => 'Old']))->toBeTrue()
+            ->and($ability->restore('thing', '2', null))->toBeTrue()
+            ->and($restored)->toBe([['thing', '1', ['name' => 'Old']], ['thing', '2', null]]);
+    });
+
+    it('says so when the preview gives none', function (): void {
+        $ability = new PreviewableAbility('acme/rename', captureAbilityRegistration(aPreviewedAbility())['arguments']);
+
+        expect($ability->restorable())->toBeFalse()
+            ->and($ability->restore('thing', '1', []))->toBeInstanceOf(WP_Error::class);
+    });
+});

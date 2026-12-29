@@ -11,6 +11,7 @@ parameters:
         - vendor/*
         # A stand-in for the unit suite: analysing it would hide the class of core.
         - tests/Stubs/WpAbility.php
+        - tests/Stubs/WpError.php
     ignoreErrors:
         # WordPress is not a dependency of this package: the Abilities API is
         # called through function_exists() guards in the adapters, and stubbed by
