@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use Brain\Monkey\Functions;
+use Pollora\Abilities\Adapter\Out\WordPress\PreviewableAbility;
 use Pollora\Abilities\Adapter\Out\WordPress\WordPressAbilityCategoryRegistrar;
 use Pollora\Abilities\Adapter\Out\WordPress\WordPressAbilityRegistrar;
+use Pollora\Abilities\Domain\Model\Ability;
 use Pollora\Abilities\Domain\Model\AbilityCategory;
 use Pollora\Abilities\Domain\Model\Behaviour;
+use Pollora\Abilities\Domain\Model\Input;
+use Pollora\Abilities\Domain\Model\Preview;
 
 describe('WordPressAbilityRegistrar', function (): void {
     beforeEach(function (): void {
@@ -183,5 +187,59 @@ describe('WordPressAbilityCategoryRegistrar', function (): void {
         Functions\when('wp_has_ability_category')->justReturn(true);
 
         expect((new WordPressAbilityCategoryRegistrar)->exists('acme-content'))->toBeTrue();
+    });
+});
+
+/** An ability that renames something, with a preview. */
+function aPreviewedAbility(): Ability
+{
+    return Ability::create(
+        name: 'acme/rename',
+        label: 'Rename',
+        description: 'Renames a thing.',
+        category: 'acme-content',
+        inputSchema: ['type' => 'object'],
+        execute: static fn (): array => [],
+        permission: static fn (): bool => true,
+        behaviour: Behaviour::Updates,
+        preview: new Preview(
+            changes: static fn (Input $input): array => [['type' => 'thing', 'id' => '1', 'before' => null, 'after' => ['name' => $input->string('name')]]],
+            state: static fn (string $type, string $id, array $fields): array => [$type => $id, 'fields' => $fields],
+            createdId: static fn (mixed $result): string => (string) $result,
+        ),
+    );
+}
+
+describe('an ability with a preview', function (): void {
+    beforeEach(function (): void {
+        Functions\when('wp_has_ability')->justReturn(false);
+    });
+
+    it('is registered as a class that can say what it would change', function (): void {
+        $arguments = captureAbilityRegistration(aPreviewedAbility())['arguments'];
+
+        expect($arguments['ability_class'])->toBe(PreviewableAbility::class)
+            ->and($arguments['meta'])->not->toHaveKey('previewer');
+
+        $ability = new PreviewableAbility('acme/rename', $arguments);
+
+        expect($ability->preview(['name' => 'New'])[0]['after'])->toBe(['name' => 'New'])
+            ->and($ability->state('thing', '1', ['name']))->toBe(['thing' => '1', 'fields' => ['name']])
+            ->and($ability->createdId(7))->toBe('7');
+    });
+
+    it('is the only one registered that way: the others cannot pass for recorded writes', function (): void {
+        $arguments = captureAbilityRegistration(anAbility('acme/create-post'))['arguments'];
+
+        expect(array_keys($arguments))->not->toContain('ability_class', 'previewer')
+            ->and(method_exists(WP_Ability::class, 'preview'))->toBeFalse();
+    });
+
+    it('answers nothing when built without one', function (): void {
+        $ability = new PreviewableAbility('acme/rename', []);
+
+        expect($ability->preview([]))->toBeNull()
+            ->and($ability->state('thing', '1', []))->toBeNull()
+            ->and($ability->createdId(1))->toBeNull();
     });
 });

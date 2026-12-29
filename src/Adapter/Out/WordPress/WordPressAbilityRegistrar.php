@@ -7,6 +7,7 @@ namespace Pollora\Abilities\Adapter\Out\WordPress;
 use Pollora\Abilities\Domain\Model\Ability;
 use Pollora\Abilities\Domain\Model\Behaviour;
 use Pollora\Abilities\Domain\Model\Input;
+use Pollora\Abilities\Domain\Model\Preview;
 use Pollora\Abilities\Port\Out\AbilityRegistrarPort;
 
 /**
@@ -60,6 +61,14 @@ final class WordPressAbilityRegistrar implements AbilityRegistrarPort
 
         if ($ability->outputSchema !== null) {
             $arguments['output_schema'] = $ability->outputSchema;
+        }
+
+        if ($ability->preview instanceof Preview) {
+            // Not autoloaded: it extends a class of core, see the file.
+            require_once dirname(__DIR__, 4).'/wordpress/PreviewableAbility.php';
+
+            $arguments['ability_class'] = PreviewableAbility::class;
+            $arguments['previewer'] = $ability->preview;
         }
 
         return \wp_register_ability($ability->name, $arguments) !== null; // @phpstan-ignore argument.type (name validated by Ability::create())

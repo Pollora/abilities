@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use Pollora\Abilities\Adapter\Out\WordPress\PreviewableAbility;
 use Pollora\Abilities\Adapter\Out\WordPress\WordPressAbilityCategoryRegistrar;
 use Pollora\Abilities\Adapter\Out\WordPress\WordPressAbilityRegistrar;
 use Pollora\Abilities\Application\Service\RegisterAbilityService;
 use Pollora\Abilities\Domain\Model\Ability;
 use Pollora\Abilities\Domain\Model\AbilityCategory;
 use Pollora\Abilities\Domain\Model\Input;
+use Pollora\Abilities\Domain\Model\Preview;
 use Pollora\Abilities\Domain\Schema\SchemaBuilder;
 use Pollora\Abilities\Factory\AbilityFactory;
 
@@ -416,4 +418,47 @@ it('still refuses a call without input when the ability requires some', function
 
     expect($result)->toBeInstanceOf(WP_Error::class)
         ->and($result->get_error_code())->toBe('ability_invalid_input');
+});
+
+it('gives WordPress an ability that can say what it would change, without publishing it', function (): void {
+    $registrar = new WordPressAbilityRegistrar;
+    $categories = new WordPressAbilityCategoryRegistrar;
+    remove_all_actions('wp_abilities_api_categories_init');
+    remove_all_actions('wp_abilities_api_init');
+    $ability = Ability::create(
+        name: 'wpint/previewed',
+        label: 'Previewed',
+        description: 'Says what it would change.',
+        category: 'wpint-content',
+        inputSchema: ['type' => 'object'],
+        execute: static fn (): array => [],
+        permission: static fn (): bool => true,
+        preview: new Preview(
+            changes: static fn (Input $input): array => [['type' => 'post', 'id' => '1', 'before' => [], 'after' => ['title' => $input->string('title')]]],
+            state: static fn (string $type, string $id, array $fields): array => ['title' => 'Now'],
+            createdId: static fn (mixed $result): ?string => null,
+        ),
+    );
+    add_action('wp_abilities_api_categories_init', static function () use ($categories): void {
+        $categories->register(AbilityCategory::make('wpint-content', 'Integration content', 'Abilities of the integration suite.'));
+    });
+    add_action('wp_abilities_api_init', static function () use ($registrar, $ability): void {
+        $registrar->register($ability);
+    });
+    wpintPublish(['wpint/previewed']);
+
+    $registered = wpintAbility('wpint/previewed');
+
+    if (! $registered instanceof PreviewableAbility) {
+        throw new RuntimeException('Registered as an ability that cannot say what it would change.');
+    }
+
+    wp_set_current_user(1);
+    $GLOBALS['wp_rest_server'] = null;
+    $response = rest_do_request(new WP_REST_Request('GET', '/wp-abilities/v1/abilities/wpint/previewed'));
+
+    expect($registered->preview(['title' => 'New'])[0]['after'])->toBe(['title' => 'New'])
+        ->and($registered->state('post', '1', ['title']))->toBe(['title' => 'Now'])
+        ->and($response->get_data()['meta'])->not->toHaveKey('previewer')
+        ->and($GLOBALS['wpint']['notices'])->toBe([]);
 });

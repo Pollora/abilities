@@ -371,6 +371,20 @@ Abilities in a Pollora project, with permissions and input schemas: [Abilities](
 
 Contributions are welcome: see the [contributing guide](https://github.com/Pollora/.github/blob/main/CONTRIBUTING.md). Report security issues privately, as described in the [security policy](https://github.com/Pollora/.github/blob/main/SECURITY.md).
 
+## Saying what a write would change
+
+Give a write ability a `Preview` and a caller such as [pollora/adi](https://github.com/Pollora/adi) records each of its writes. Without one, that caller takes it for a write that cannot be undone.
+
+```php
+Ability::create(/* … */, preview: new Preview(
+    changes: fn (Input $input) => [['type' => 'post', 'id' => (string) $input->id('id'), 'before' => [...], 'after' => [...]]],
+    state: fn (string $type, string $id, array $fields) => [...], // the same fields, as they are now
+    createdId: fn (mixed $result) => null,                        // or the id of what was created
+));
+```
+
+`changes` writes nothing and checks no right: the caller checks the permission of the ability first. The ability is then registered as a `PreviewableAbility`, which carries these as methods: nothing of it is published by the REST API.
+
 ## License
 
 Pollora Abilities is open-source software licensed under the [MIT license](LICENSE). © [RuBee group](https://rubee.group)

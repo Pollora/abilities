@@ -40,6 +40,7 @@ final readonly class Ability
      * @param  Annotations  $annotations  Behaviour hints published to clients.
      * @param  array<string, mixed>  $meta  Extra metadata merged into the registration `meta` array,
      *                                      for consumers this package does not know about.
+     * @param  Preview|null  $preview  For a write, how to tell what it would change.
      */
     private function __construct(
         public string $name,
@@ -52,6 +53,7 @@ final readonly class Ability
         public Closure $permission,
         public Annotations $annotations,
         public array $meta,
+        public ?Preview $preview = null,
     ) {}
 
     /**
@@ -67,6 +69,7 @@ final readonly class Ability
      * @param  Behaviour  $behaviour  What the ability does to the site.
      * @param  array<string, mixed>|null  $outputSchema  JSON Schema of the returned value, or null.
      * @param  array<string, mixed>  $meta  Extra registration metadata.
+     * @param  Preview|null  $preview  For a write, how to tell what it would change.
      * @return self The validated ability.
      *
      * @throws InvalidAbilityException When the name is malformed, a required property is
@@ -83,6 +86,7 @@ final readonly class Ability
         Behaviour $behaviour = Behaviour::Reads,
         ?array $outputSchema = null,
         array $meta = [],
+        ?Preview $preview = null,
     ): self {
         $name = trim($name);
 
@@ -129,6 +133,7 @@ final readonly class Ability
             $permission,
             $behaviour->annotations(),
             $meta,
+            $preview,
         );
     }
 
